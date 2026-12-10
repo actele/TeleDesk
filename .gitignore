@@ -17,5 +17,19 @@ xcuserdata/
 # CLI npm dependencies
 node_modules/
 
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Build, packaging and log output
+dist/
+logs/
+*.log
+
+# Editor / IDE
+.idea/
+*.swp
+
 # CodeFree workspace
 .codefree/
