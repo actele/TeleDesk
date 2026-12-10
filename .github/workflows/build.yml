@@ -153,6 +153,13 @@ jobs:
             ln -s /usr/local/bin/install-crossdesk-pipewire-sdk \
               /usr/local/bin/install-teledesk-pipewire-sdk
           fi
+          # The legacy image installs the glibc baseline verifier under a
+          # different name (or not at all). Provide the repo copy under the
+          # name the packaging steps expect.
+          if ! command -v verify-teledesk-glibc-baseline >/dev/null 2>&1; then
+            install -m 0755 docker/linux-build/verify-glibc-baseline.sh \
+              /usr/local/bin/verify-teledesk-glibc-baseline
+          fi
 
       - name: Verify Linux build image
         shell: bash
