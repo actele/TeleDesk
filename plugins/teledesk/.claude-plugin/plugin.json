@@ -1,0 +1,23 @@
+{
+  "name": "teledesk",
+  "displayName": "TeleDesk",
+  "version": "0.1.0",
+  "description": "Teach coding agents to use and contribute to TeleDesk: desktop remote control, terminal CLI, MCP tools, builds, and self-hosting.",
+  "author": {
+    "name": "actele",
+    "url": "https://github.com/actele"
+  },
+  "homepage": "https://www.teledesk.cn/",
+  "repository": "https://github.com/actele/TeleDesk",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "teledesk",
+    "remote-desktop",
+    "webrtc",
+    "cli",
+    "mcp",
+    "self-hosting",
+    "agent-skills"
+  ],
+  "icon": "./logo.png"
+}

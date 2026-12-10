@@ -1,0 +1,54 @@
+#include <winver.h>
+
+#ifndef TELEDESK_VERSION_STRING
+#define TELEDESK_VERSION_STRING "0.0.0"
+#endif
+
+#ifndef TELEDESK_VERSION_NUMERIC
+#define TELEDESK_VERSION_NUMERIC 0,0,0,0
+#endif
+
+#ifndef TELEDESK_FILE_DESCRIPTION
+#define TELEDESK_FILE_DESCRIPTION "TeleDesk"
+#endif
+
+#ifndef TELEDESK_ORIGINAL_FILENAME
+#define TELEDESK_ORIGINAL_FILENAME "TeleDesk.exe"
+#endif
+
+#ifndef TELEDESK_FILE_TYPE
+#define TELEDESK_FILE_TYPE VFT_APP
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION TELEDESK_VERSION_NUMERIC
+ PRODUCTVERSION TELEDESK_VERSION_NUMERIC
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef TELEDESK_DEBUG
+ FILEFLAGS VS_FF_DEBUG
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE TELEDESK_FILE_TYPE
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "TeleDesk\0"
+            VALUE "FileDescription", TELEDESK_FILE_DESCRIPTION "\0"
+            VALUE "FileVersion", TELEDESK_VERSION_STRING "\0"
+            VALUE "InternalName", TELEDESK_ORIGINAL_FILENAME "\0"
+            VALUE "LegalCopyright", "Copyright (C) TeleDesk contributors\0"
+            VALUE "OriginalFilename", TELEDESK_ORIGINAL_FILENAME "\0"
+            VALUE "ProductName", "TeleDesk\0"
+            VALUE "ProductVersion", TELEDESK_VERSION_STRING "\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

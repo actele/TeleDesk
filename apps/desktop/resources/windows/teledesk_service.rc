@@ -1,0 +1,4 @@
+#define TELEDESK_FILE_DESCRIPTION "TeleDesk Service"
+#define TELEDESK_ORIGINAL_FILENAME "teledesk_service.exe"
+
+#include "version_info.rcinc"

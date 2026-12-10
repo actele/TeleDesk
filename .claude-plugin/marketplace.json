@@ -1,0 +1,25 @@
+{
+  "name": "teledesk",
+  "description": "Agent skills marketplace for TeleDesk (remote desktop, terminal CLI, MCP tools, and builds)",
+  "owner": {
+    "name": "actele",
+    "url": "https://github.com/actele"
+  },
+  "plugins": [
+    {
+      "name": "teledesk",
+      "source": "./plugins/teledesk",
+      "description": "Teach coding agents to use and contribute to TeleDesk: desktop remote control, terminal CLI, MCP tools, builds, and self-hosting.",
+      "category": "productivity",
+      "keywords": [
+        "teledesk",
+        "remote-desktop",
+        "webrtc",
+        "cli",
+        "mcp",
+        "self-hosting",
+        "agent-skills"
+      ]
+    }
+  ]
+}

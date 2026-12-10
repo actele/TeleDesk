@@ -1,0 +1,3 @@
+- insert:
+    - id: teledesk-sidebar
+      name: '@chunkdash/dsh-teledesk-sidebar'

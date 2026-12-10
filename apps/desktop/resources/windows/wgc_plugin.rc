@@ -1,0 +1,5 @@
+#define TELEDESK_FILE_DESCRIPTION "TeleDesk Windows Graphics Capture Plugin"
+#define TELEDESK_ORIGINAL_FILENAME "wgc_plugin.dll"
+#define TELEDESK_FILE_TYPE VFT_DLL
+
+#include "version_info.rcinc"

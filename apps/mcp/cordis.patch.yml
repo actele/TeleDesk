@@ -1,0 +1,3 @@
+- insert:
+    - id: teledesk
+      name: '@chunkdash/teledesk-mcp'

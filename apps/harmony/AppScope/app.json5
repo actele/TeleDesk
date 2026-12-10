@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.chunkdash.teledesk",
+    "vendor": "TeleDesk",
+    "versionCode": 10004,
+    "versionName": "1.7.9",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}
