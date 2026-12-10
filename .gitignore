@@ -29,7 +29,70 @@ logs/
 
 # Editor / IDE
 .idea/
+.fleet/
+.history/
 *.swp
+*.swo
+*~
+*.sublime-workspace
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store?
+
+# Python caches / virtualenvs (scripts and tooling)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+.coverage.*
+
+# C/C++ and CMake intermediate output
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.idb
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+*.ninja
+
+# Android / Gradle local state and signing material
+.gradle/
+local.properties
+captures/
+.cxx/
+.externalNativeBuild/
+*.iml
+*.hprof
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Swift Package Manager
+.build/
+
+# Temporary and merge artefacts
+*.orig
+*.rej
+*.bak
+*.tmp
+*.temp
+*.pid
+.cache/
 
 # CodeFree workspace
 .codefree/
