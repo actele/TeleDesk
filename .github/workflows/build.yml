@@ -138,6 +138,22 @@ jobs:
           minimum-version: ${{ env.XMAKE_MIN_VERSION }}
           cache-key: ${{ matrix.image }}
 
+      # The published crossdesk build image still installs the PipeWire SDK
+      # under the legacy /opt/crossdesk-pipewire-sdk prefix and exposes the
+      # installer as install-crossdesk-pipewire-sdk. Keep using that image
+      # until a teledesk build image is published.
+      - name: Link legacy crossdesk PipeWire SDK
+        shell: bash
+        run: |
+          if [[ ! -e /opt/teledesk-pipewire-sdk && -e /opt/crossdesk-pipewire-sdk ]]; then
+            ln -s /opt/crossdesk-pipewire-sdk /opt/teledesk-pipewire-sdk
+          fi
+          if [[ ! -x /usr/local/bin/install-teledesk-pipewire-sdk \
+                && -x /usr/local/bin/install-crossdesk-pipewire-sdk ]]; then
+            ln -s /usr/local/bin/install-crossdesk-pipewire-sdk \
+              /usr/local/bin/install-teledesk-pipewire-sdk
+          fi
+
       - name: Verify Linux build image
         shell: bash
         env:
