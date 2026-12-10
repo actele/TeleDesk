@@ -96,3 +96,8 @@ captures/
 
 # CodeFree workspace
 .codefree/
+
+# Local agent-tool marketplace manifests (not product content).
+# Root-anchored on purpose: plugins/teledesk/.claude-plugin/ stays tracked.
+/.agents/
+/.claude-plugin/

@@ -62,7 +62,7 @@ package("slint")
         add_resources("1.19.1", "winit", "https://static.crates.io/crates/winit/winit-0.30.13.crate#/winit-0.30.13.tar.gz",
             "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d")
         add_patches("1.19.1", path.join(os.scriptdir(), "patches/1.19.1-local-winit.patch"),
-            "26cc183394e6391398ce25b5db3f6cd0eb468a212e1fad6dfb87b0bea5f2b665")
+            "65a02daa56d405840f16c9c417899bb3096d8226bd585452de3026640699e019")
     end
     if is_plat("linux") then
         add_configs("wayland_keyboard_observer", {description = "Observe focused Wayland keyboard events in dispatch order", default = true, type = "boolean", readonly = true})
