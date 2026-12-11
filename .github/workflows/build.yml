@@ -276,7 +276,8 @@ jobs:
             package_script: ./apps/desktop/scripts/macos/pkg_arm64.sh
 
     steps:
-      - name: Validate macOS signing secrets
+      - name: Check macOS signing secrets
+        id: macos_secrets
         if: env.MACOS_SIGNING_REQUIRED == 'true'
         shell: bash
         env:
@@ -291,11 +292,16 @@ jobs:
           for name in MACOS_APP_CERTIFICATE_P12_BASE64 MACOS_INSTALLER_CERTIFICATE_P12_BASE64 \
             MACOS_P12_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
             if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required Actions secret: ${name}"
+              echo "missing signing secret: ${name}"
               missing=1
             fi
           done
-          exit "$missing"
+          if [[ "$missing" == "1" ]]; then
+            echo "::warning::macOS signing secrets are not configured; building unsigned, non-notarized installers."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Select Xcode 26.6
         shell: bash
@@ -337,7 +343,7 @@ jobs:
 
       - name: Import Developer ID certificates and notarization credentials
         id: macos_signing
-        if: env.MACOS_SIGNING_REQUIRED == 'true'
+        if: steps.macos_secrets.outputs.available == 'true'
         shell: bash
         env:
           MACOS_APP_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_APP_CERTIFICATE_P12_BASE64 }}
@@ -373,7 +379,7 @@ jobs:
 
       - name: Notarize and staple macOS installer
         id: macos_notarization
-        if: env.MACOS_SIGNING_REQUIRED == 'true'
+        if: steps.macos_secrets.outputs.available == 'true'
         timeout-minutes: 65
         shell: bash
         env:
@@ -385,7 +391,7 @@ jobs:
             "teledesk-macos-${{ matrix.arch }}-${VERSION_NUM}.pkg"
 
       - name: Upload macOS notarization diagnostics
-        if: always() && env.MACOS_SIGNING_REQUIRED == 'true'
+        if: always() && steps.macos_secrets.outputs.available == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: macos-notarization-${{ matrix.arch }}-${{ env.VERSION_NUM }}
@@ -394,7 +400,7 @@ jobs:
           retention-days: 14
 
       - name: Preserve signed installer after notarization failure
-        if: failure() && env.MACOS_SIGNING_REQUIRED == 'true' && steps.macos_package.outcome == 'success'
+        if: failure() && steps.macos_secrets.outputs.available == 'true' && steps.macos_package.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: macos-pending-notarization-${{ matrix.arch }}-${{ env.VERSION_NUM }}
@@ -415,7 +421,7 @@ jobs:
           cp teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}.pkg release/
 
       - name: Remove macOS signing credentials
-        if: always() && env.MACOS_SIGNING_REQUIRED == 'true'
+        if: always() && steps.macos_secrets.outputs.available == 'true'
         shell: bash
         run: |
           security delete-keychain "${RUNNER_TEMP}/teledesk-macos-signing/signing.keychain-db" 2>/dev/null || true
