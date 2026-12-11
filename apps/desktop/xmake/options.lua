@@ -5,7 +5,7 @@ function setup_options_and_dependencies(enable_dependencies)
     option_end()
 
     option("TELEDESK_VERSION")
-        set_default("1.7.9")
+        set_default("1.8.0")
         set_showmenu(true)
         set_description("Set TELEDESK_VERSION for build")
     option_end()

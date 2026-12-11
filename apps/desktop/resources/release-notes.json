@@ -1,6 +1,7 @@
 {
   "zh-CN": [
-    "1.7.9-1 更新内容",
+    "1.8.0 更新内容",
+    "TeleDesk 1.8.0 是 CrossDesk 1.7.9-1 的更名版本：品牌、界面与文档全面更新，功能与上一版保持一致。",
     "修复 32 位 Windows 通过设备 ID 连接时可能崩溃的问题。连接成功但没有画面时，客户端会重新请求视频帧。",
     "修复允许连接或重连后听不到远端声音的问题。连接 Windows 11 时，也能听到输出到非默认设备的应用声音。",
     "修复 Windows 隐私屏无法启用已接入的虚拟显示器，以及 Mac 开启隐私遮罩后独立窗口画面停住的问题。",
@@ -23,7 +24,8 @@
     "修复部分 Windows 笔记本合盖后采不到画面，以及 Wayland 恢复采集时反复提示授权的问题。减少桌面端和移动端的声音断续。"
   ],
   "en-US": [
-    "What’s New in 1.7.9-1",
+    "What’s New in 1.8.0",
+    "TeleDesk 1.8.0 is the renamed continuation of CrossDesk 1.7.9-1: branding, UI and documentation are fully updated, with features unchanged from the previous release.",
     "Fixed a crash on 32-bit Windows when connecting by device ID. If the connection succeeds but the screen stays blank, the client requests a fresh video frame.",
     "Fixed missing remote audio after a host accepted a connection or after a reconnect. On Windows 11 hosts, you can also hear apps routed to a non-default output.",
     "Fixed Windows privacy mode failing to activate a connected virtual display, and separate monitor windows freezing when a Mac host enabled its privacy overlay.",
@@ -46,7 +48,8 @@
     "Fixed capture failures on some Windows laptops with the lid closed and repeated permission prompts when restoring Wayland capture. Reduced audio dropouts on desktop and mobile."
   ],
   "zh-Hant": [
-    "1.7.9-1 更新內容",
+    "1.8.0 更新內容",
+    "TeleDesk 1.8.0 是 CrossDesk 1.7.9-1 的更名版本：品牌、介面與文件全面更新，功能與上一版保持一致。",
     "修正 32 位元 Windows 透過裝置 ID 連線時可能當機的問題。連線成功卻沒有畫面時，用戶端會重新要求視訊影格。",
     "修正允許連線或重新連線後聽不到遠端聲音的問題。連到 Windows 11 時，也能聽到輸出至非預設裝置的應用程式聲音。",
     "修正 Windows 隱私模式無法啟用已連接的虛擬顯示器，以及 Mac 啟用隱私遮罩後獨立視窗畫面停住的問題。",
@@ -69,7 +72,8 @@
     "修正部分 Windows 筆電闔蓋後無法擷取畫面，以及 Wayland 恢復擷取時重複要求授權的問題。桌面版與行動版的音訊播放也減少了中斷。"
   ],
   "ru-RU": [
-    "Что нового в версии 1.7.9-1",
+    "Что нового в версии 1.8.0",
+    "TeleDesk 1.8.0 — переименованная версия CrossDesk 1.7.9-1: обновлены брендинг, интерфейс и документация, функции не изменились.",
     "Исправлен сбой при подключении по ID устройства в 32-разрядной Windows. Если соединение установлено, а изображения нет, клиент повторно запрашивает видеокадр.",
     "Исправлено отсутствие звука после принятия подключения или переподключения. На удалённом компьютере с Windows 11 теперь слышны и приложения, использующие устройство вывода, отличное от выбранного по умолчанию.",
     "Исправлены сбой активации подключённого виртуального дисплея в режиме конфиденциальности Windows и зависание отдельных окон мониторов при включении защитной маски на Mac.",
@@ -92,7 +96,8 @@
     "Исправлены сбои захвата на некоторых ноутбуках с Windows при закрытой крышке и повторные запросы разрешения при восстановлении захвата в Wayland. Уменьшились перебои со звуком на компьютерах и мобильных устройствах."
   ],
   "ja": [
-    "1.7.9-1 の更新内容",
+    "1.8.0 の更新内容",
+    "TeleDesk 1.8.0 は CrossDesk 1.7.9-1 の改名バージョンです。ブランド、UI、ドキュメントを全面的に更新し、機能は従来版と同じです。",
     "32 ビット版 Windows でデバイス ID による接続時にクラッシュする問題を修正しました。接続後も画面が表示されない場合は、クライアントが映像フレームを再要求します。",
     "接続の許可後や再接続後にリモート音声が聞こえない問題を修正しました。Windows 11 のホストでは、既定以外の出力先を使うアプリの音声も聞けます。",
     "Windows のプライバシーモードで接続済みの仮想ディスプレイを有効にできない問題と、Mac でプライバシーオーバーレイを有効にすると別ウィンドウの画面が停止する問題を修正しました。",
@@ -115,7 +120,8 @@
     "一部の Windows ノート PC でふたを閉じると画面を取得できない問題と、Wayland で画面共有を再開すると許可を繰り返し求められる問題を修正しました。デスクトップ版とモバイル版で音切れも軽減しました。"
   ],
   "ko": [
-    "1.7.9-1 업데이트 내용",
+    "1.8.0 업데이트 내용",
+    "TeleDesk 1.8.0은 CrossDesk 1.7.9-1의 이름이 바뀐 버전입니다. 브랜드, UI, 문서를 전면 갱신했으며 기능은 이전 버전과 동일합니다.",
     "32비트 Windows에서 기기 ID로 연결할 때 앱이 종료될 수 있던 문제를 수정했습니다. 연결 후에도 화면이 보이지 않으면 클라이언트가 영상 프레임을 다시 요청합니다.",
     "연결을 수락하거나 다시 연결한 뒤 원격 소리가 들리지 않던 문제를 수정했습니다. Windows 11 호스트에서는 기본 출력 장치가 아닌 다른 장치를 사용하는 앱의 소리도 들을 수 있습니다.",
     "Windows 개인정보 보호 모드에서 연결된 가상 디스플레이를 활성화하지 못하는 문제와 Mac에서 보호 오버레이를 켜면 별도 창의 화면이 멈추는 문제를 수정했습니다.",
@@ -138,7 +144,8 @@
     "일부 Windows 노트북에서 덮개를 닫으면 화면을 캡처할 수 없던 문제와 Wayland에서 캡처를 재개할 때 권한을 반복 요청하던 문제를 수정했습니다. 데스크톱과 모바일의 오디오 끊김도 줄였습니다."
   ],
   "de": [
-    "Neuerungen in 1.7.9-1",
+    "Neuerungen in 1.8.0",
+    "TeleDesk 1.8.0 ist die umbenannte Fortsetzung von CrossDesk 1.7.9-1: Branding, Oberfläche und Dokumentation wurden vollständig aktualisiert, die Funktionen blieben unverändert.",
     "Ein Absturz beim Verbinden per Geräte-ID unter 32-Bit-Windows wurde behoben. Bleibt der Bildschirm nach dem Verbindungsaufbau leer, fordert der Client ein neues Videobild an.",
     "Die Audioausgabe funktioniert jetzt auch nach dem Annehmen einer Verbindung oder nach einer erneuten Verbindung. Bei Windows-11-Hosts sind auch Apps hörbar, die ein anderes Ausgabegerät als das Standardgerät verwenden.",
     "Der Datenschutzmodus unter Windows kann einen bereits angeschlossenen virtuellen Monitor jetzt aktivieren. Auf Mac-Hosts frieren separate Monitorfenster beim Einschalten der Sichtschutzmaske nicht mehr ein.",
@@ -161,7 +168,8 @@
     "Probleme bei der Bildschirmaufnahme auf manchen zugeklappten Windows-Notebooks und wiederholte Berechtigungsabfragen beim Fortsetzen der Aufnahme unter Wayland wurden behoben. Tonaussetzer auf Computern und Mobilgeräten wurden reduziert."
   ],
   "fr": [
-    "Nouveautés de la version 1.7.9-1",
+    "Nouveautés de la version 1.8.0",
+    "TeleDesk 1.8.0 est la version renommée de CrossDesk 1.7.9-1 : l'image de marque, l'interface et la documentation sont entièrement actualisées, les fonctionnalités restent inchangées.",
     "Correction d’un plantage sous Windows 32 bits lors d’une connexion par identifiant d’appareil. Si l’écran reste vide après la connexion, le client demande une nouvelle image vidéo.",
     "Le son distant est rétabli après l’acceptation d’une connexion ou une reconnexion. Sur un hôte Windows 11, vous pouvez aussi entendre les applications qui utilisent une sortie audio différente de celle par défaut.",
     "Le mode confidentialité de Windows peut désormais activer un écran virtuel déjà connecté. Sur Mac, les écrans ouverts dans des fenêtres séparées continuent de s’actualiser quand le masque de confidentialité est actif.",
@@ -184,7 +192,8 @@
     "Correction d’échecs de capture sur certains portables Windows lorsque le capot est fermé et de demandes d’autorisation répétées à la reprise de la capture sous Wayland. Les coupures audio sont moins fréquentes sur ordinateur et sur mobile."
   ],
   "es": [
-    "Novedades de la versión 1.7.9-1",
+    "Novedades de la versión 1.8.0",
+    "TeleDesk 1.8.0 es la versión renombrada de CrossDesk 1.7.9-1: la marca, la interfaz y la documentación se han actualizado por completo y las funciones no cambian.",
     "Se corrigió un cierre inesperado en Windows de 32 bits al conectar mediante el ID del dispositivo. Si la conexión se establece pero la pantalla sigue en blanco, el cliente vuelve a solicitar un fotograma.",
     "Se corrigió la pérdida de audio remoto tras aceptar una conexión o volver a conectarse. Con un equipo remoto Windows 11 también se oyen las aplicaciones que usan una salida distinta de la predeterminada.",
     "El modo de privacidad de Windows ya puede activar una pantalla virtual conectada. En Mac, las ventanas de monitores independientes siguen actualizándose al activar la máscara de privacidad.",
@@ -207,7 +216,8 @@
     "Se corrigieron los fallos de captura en algunos portátiles Windows con la tapa cerrada y las solicitudes repetidas de permiso al reanudar la captura en Wayland. Se redujeron los cortes de audio en el escritorio y en el móvil."
   ],
   "pt-BR": [
-    "Novidades da versão 1.7.9-1",
+    "Novidades da versão 1.8.0",
+    "O TeleDesk 1.8.0 é a versão renomeada do CrossDesk 1.7.9-1: a marca, a interface e a documentação foram totalmente atualizadas, com os recursos inalterados.",
     "Corrigida uma falha que fechava o aplicativo no Windows de 32 bits ao conectar pelo ID do dispositivo. Se a conexão for estabelecida, mas a tela continuar em branco, o cliente solicita um novo quadro de vídeo.",
     "Corrigida a falta de áudio remoto após aceitar uma conexão ou reconectar. Em computadores remotos com Windows 11, também é possível ouvir aplicativos que usam uma saída diferente da padrão.",
     "O modo de privacidade do Windows agora consegue ativar uma tela virtual já conectada. No Mac, as janelas de monitores separados continuam atualizando a imagem quando a máscara de privacidade é ativada.",
@@ -230,7 +240,8 @@
     "Foram corrigidas falhas de captura em alguns notebooks Windows com a tampa fechada e solicitações repetidas de permissão ao retomar a captura no Wayland. As interrupções de áudio também foram reduzidas no computador e no celular."
   ],
   "tr": [
-    "1.7.9-1 sürümündeki yenilikler",
+    "1.8.0 sürümündeki yenilikler",
+    "TeleDesk 1.8.0, CrossDesk 1.7.9-1 adlı sürümün yeni adıdır: marka, arayüz ve dokümantasyon tamamen güncellendi, özellikler değişmedi.",
     "32 bit Windows’ta cihaz kimliğiyle bağlanırken oluşabilen bir çökme giderildi. Bağlantı kurulduktan sonra ekran boş kalırsa istemci yeniden video karesi ister.",
     "Bağlantı kabul edildikten veya yeniden bağlanıldıktan sonra uzak sesin duyulmaması giderildi. Windows 11 ana bilgisayarlarında varsayılan çıkıştan farklı bir çıkış kullanan uygulamaların sesi de duyulabilir.",
     "Windows gizlilik modunda bağlı bir sanal ekranın etkinleştirilememesi ve Mac’te gizlilik örtüsü açıldığında ayrı monitör pencerelerindeki görüntünün donması giderildi.",
@@ -253,7 +264,8 @@
     "Bazı Windows dizüstü bilgisayarlarda kapak kapalıyken ekran yakalamanın çalışmaması ve Wayland’da yakalama sürdürülürken tekrar tekrar izin istenmesi giderildi. Masaüstü ve mobil istemcilerde ses kesintileri azaltıldı."
   ],
   "he": [
-    "מה חדש בגרסה 1.7.9-1",
+    "מה חדש בגרסה 1.8.0",
+    "TeleDesk 1.8.0 היא הגרסה המשודרגת של CrossDesk 1.7.9-1 תחת שם חדש: המיתוג, הממשק והתיעוד עודכנו במלואם, והיכולות נותרו ללא שינוי.",
     "תוקנה קריסה שעלולה להתרחש ב־Windows בגרסת 32 סיביות בעת חיבור באמצעות מזהה מכשיר. אם החיבור הצליח אך המסך נשאר ריק, הלקוח מבקש תמונת וידאו חדשה.",
     "תוקנה תקלה שמנעה השמעת שמע מרחוק לאחר אישור חיבור או התחברות מחדש. בחיבור למחשב עם Windows 11 אפשר לשמוע גם יישומים המשתמשים בהתקן פלט שאינו ברירת המחדל.",
     "תוקנה תקלה שמנעה ממצב הפרטיות של Windows להפעיל צג וירטואלי מחובר. ב־Mac, צגים שנפתחו בחלונות נפרדים ממשיכים להתעדכן כשמפעילים את שכבת הפרטיות.",
