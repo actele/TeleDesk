@@ -1,0 +1,69 @@
+name: Verify and stage TeleDesk 1.8.5
+on:
+  push:
+    branches: ["build/publish-185-iysxyitg"]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    if: github.repository == 'actele/TeleDesk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify public downloads and complete the existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > SHA256SUMS <<'HASHES'
+          a681e58929e108c743b89a490acbdc425759554945bedc08785d3840c2db1cc6  teledesk-android-arm64-v1.8.5-14.apk
+          07657ed5750d56207d116f7112afe9d058539356076b17b71edf481a346cc519  teledesk-harmony-desktop-arm64-unsigned-v1.8.5-10009.hap
+          a8da38f919835a1f29dabd4e9f9b43bd5822986ae0d726416c1118df0a60b418  teledesk-harmony-mobile-arm64-unsigned-v1.8.5-10009.hap
+          03385ac4a9ee7b6998d50f2adb3813ecffe133245acb79a26ad671b15de9080d  teledesk-linux-amd64-v1.8.5-1.deb
+          e961aa707c74e386579f7eadaf00006ace95c16400c1ecf8374c41ef25cdc580  teledesk-linux-arm64-v1.8.5-1.deb
+          f1a3492109a4a0e12bb17d2ce6d5a8802c8676ce550d17850da0f1027c033ef1  teledesk-macos-arm64-v1.8.5-1.dmg
+          b674bfe0ba6ad2abc15795e0a30af2c0984b39351f61caf66e032eee5ef9e4e6  teledesk-macos-x64-v1.8.5-1.dmg
+          91799ae0a61fd5c80a8452d4931cef6350a14670f68a03f50993234fab9a5999  teledesk-virtual-desktop-xfce-linux-amd64-v1.8.5-1.deb
+          43854415ed9241cf42ec9439b0662ead7d7a1565995c4f54244202fd90a05479  teledesk-virtual-desktop-xfce-linux-arm64-v1.8.5-1.deb
+          06e2b99677c66846ba56df963e96762037182a3768005777dc8bcd81f00e3857  teledesk-win-x64-portable-v1.8.5-1.zip
+          490e68169ed3d372cc62862bd2c9fe306936c0927b53be0e8fd35147d175b2b7  teledesk-win-x64-v1.8.5-1.exe
+          aafa57b85d09d60cb6410ee768709c642d5d81a9bf0694eaad83f5bdbc81965c  teledesk-win-x86-portable-v1.8.5-1.zip
+          8a479241c19e38fccb21eb1214d7cae98f25556cb2c4da4fcdd7ae40d61264cc  teledesk-win-x86-v1.8.5-1.exe
+          HASHES
+          python3 - <<'PY'
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          import json, hashlib, os, re, subprocess, time
+          repo = 'actele/TeleDesk'
+          endpoint = 'repos/' + repo + '/releases/499450045'
+          def draft():
+              data = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
+              assert data['draft'] and data['tag_name']=='v1.8.5'
+              assert data['target_commitish']=='1d73ed446cd2eb8fcb52aaaae789e0aaf822784e'
+              return {a['name']: a['digest'] for a in data['assets'] if a['state']=='uploaded'}
+          sums = Path('SHA256SUMS')
+          expected = {row[66:]: 'sha256:' + row[:64] for row in sums.read_text().splitlines()}
+          assert len(expected)==13 and all(re.fullmatch(r'teledesk-[0-9a-z.-]+',f) for f in expected)
+          expected[sums.name] = 'sha256:' + hashlib.sha256(sums.read_bytes()).hexdigest()
+          existing = draft()
+          assert all(expected.get(k)==v for k,v in existing.items())
+          def transfer(f):
+              if f in existing:
+                  print('Verified existing',f,flush=True)
+                  return
+              if f != 'SHA256SUMS':
+                  subprocess.run(['curl','-fsS','--max-time','300','--connect-timeout','18','--retry','3','--retry-all-errors','--proto','=https','-o',f,'https://desk.tele.ac.cn/downloads/'+f],check=True,env={'PATH':os.environ['PATH']})
+              assert 'sha256:'+hashlib.sha256(Path(f).read_bytes()).hexdigest()==expected[f]
+              for n in range(3):
+                  if draft().get(f)==expected[f]:
+                      break
+                  subprocess.run(['gh','release','upload','v1.8.5',f,'-R',repo], timeout=180)
+                  time.sleep(2)
+              assert draft().get(f)==expected[f],f
+              print('Verified',f,flush=True)
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              list(pool.map(transfer,expected))
+          assert draft()==expected
+          print('Verified 13 packages plus SHA256SUMS. Draft only.')
+          PY
