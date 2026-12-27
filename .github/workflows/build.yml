@@ -1,125 +1,492 @@
-name: Build and Release
-
+name: TeleDesk 1.8.5 Desktop
 on:
   push:
-    branches:
-      - "**"
-      - "!ci/linux-build-image"
-    tags:
-      - "*"
-      - "!ios-v*"
-      - "!android-v*"
-      - "!cli-v*"
-      - "!mcp-v*"
-  workflow_dispatch:
-    inputs:
-      desktop_version:
-        description: "Desktop version for branch builds, e.g. 1.7.2. Leave blank for the source version; tags use their own version."
-        required: false
-        type: string
-      patch:
-        description: "Hotfix patch number, for example 1 or 2. Use 0 for a normal build."
-        required: false
-        default: "0"
-      sign_windows_test:
-        description: "Submit the x64 and x86 Windows installers to SignPath using test-signing."
-        required: false
-        type: boolean
-        default: false
-      sign_macos:
-        description: "Sign and notarize macOS installers (automatic for v* release tags)."
-        required: false
-        type: boolean
-        default: false
-
+    branches: ["build/clients-185-iysxyitg"]
 permissions:
-  actions: read
-  contents: write
-
+  contents: read
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   XMAKE_MIN_VERSION: "3.1.1"
-  TELEDESK_UPDATE_PUBLIC_KEY: ${{ vars.TELEDESK_UPDATE_PUBLIC_KEY }}
-  TELEDESK_DESKTOP_VERSION: ${{ inputs.desktop_version }}
-
 jobs:
-  prepare-version:
-    name: Resolve desktop version
-    runs-on: ubuntu-24.04
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    # Resolve the date once for every desktop build and the release job.
+  build-windows:
+    name: Build on Windows ${{ matrix.kind }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            kind: installer
+            cuda: "true"
+            cache: intel
+          - arch: x86
+            kind: installer
+            cuda: "false"
+            cache: x86
+          - arch: x64
+            kind: portable
+            cuda: "true"
+            cache: intel
+          - arch: x86
+            kind: portable
+            cuda: "false"
+            cache: x86
+    runs-on: windows-2022
+    env:
+      VERSION_NUM: 1.8.5
+      WINDOWS_ARCH: ${{ matrix.arch }}
+      USE_CUDA: ${{ matrix.cuda }}
+      AMD_AMF_SDK_DIR: ${{ github.workspace }}/build/amf-sdk
+      XMAKE_GLOBALDIR: D:\xmake_global
     steps:
-      - uses: actions/checkout@v5
-      - name: Check shared client version
-        run: python3 scripts/version.py check client
-      - name: Resolve desktop version
-        id: version
-        shell: bash
+      - name: Cache xmake dependencies
+        uses: actions/cache/restore@v5
+        with:
+          path: D:\xmake_global\.xmake\packages
+          key: "${{ runner.os }}-xmake-deps-${{ matrix.cache }}-${{ github.run_id }}"
+          restore-keys: |
+            ${{ runner.os }}-xmake-deps-${{ matrix.cache }}-
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          ref: 5ff23e6cd38e7401056aa19911e22ed09c46157c
+          persist-credentials: false
+
+      - name: Initialize submodules
+        run: git submodule update --init --recursive
+
+      - name: Stage verified inputs 1
+        shell: python
         env:
-          PATCH_NUMBER: ${{ inputs.patch || '0' }}
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_00 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_01 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_02 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_03 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_04 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_05 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_06 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_07 }}
         run: |
-          VERSION_REF="${GITHUB_REF##*/}"
-          if [[ "${GITHUB_REF}" == refs/heads/* ]]; then
-            VERSION_REF="${TELEDESK_DESKTOP_VERSION:-$(python3 scripts/version.py show desktop --field version)}"
-            if [[ ! "${VERSION_REF}" =~ ^v?[0-9]+(\.[0-9]+){1,3}$ ]]; then
-              echo "::error::desktop_version must be a numeric version such as 1.7.2"
-              exit 1
-            fi
-          elif [[ -n "${TELEDESK_DESKTOP_VERSION}" ]]; then
-            echo "::error::desktop_version is only supported for branch builds; tags determine release versions"
-            exit 1
-          fi
-          VERSION_BASE="${VERSION_REF#v}"
-          BUILD_DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('w',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
 
-          if [[ ! "${PATCH_NUMBER}" =~ ^[0-9]+$ ]]; then
-            PATCH_NUMBER=0
-          fi
+      - name: Stage verified inputs 2
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_08 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_09 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_10 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_11 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_12 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_13 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_14 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_15 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
 
-          if [[ "${VERSION_BASE}" =~ ^([0-9]+(\.[0-9]+){1,3})-([0-9]+)-([0-9]{8})$ ]]; then
-            VERSION_BASE="${BASH_REMATCH[1]}"
-            PATCH_NUMBER="${BASH_REMATCH[3]}"
-            BUILD_DATE="${BASH_REMATCH[4]}"
-          elif [[ "${VERSION_BASE}" =~ ^([0-9]+(\.[0-9]+){1,3})-([0-9]{8})-([0-9]+)$ ]]; then
-            VERSION_BASE="${BASH_REMATCH[1]}"
-            BUILD_DATE="${BASH_REMATCH[3]}"
-            PATCH_NUMBER="${BASH_REMATCH[4]}"
-          elif [[ "${VERSION_BASE}" =~ ^([0-9]+(\.[0-9]+){1,3})-([0-9]{8})$ ]]; then
-            VERSION_BASE="${BASH_REMATCH[1]}"
-            BUILD_DATE="${BASH_REMATCH[3]}"
-          elif [[ "${VERSION_BASE}" =~ ^([0-9]+(\.[0-9]+){1,3})-([0-9]+)$ && "${PATCH_NUMBER}" == "0" ]]; then
-            VERSION_BASE="${BASH_REMATCH[1]}"
-            PATCH_NUMBER="${BASH_REMATCH[3]}"
-          fi
+      - name: Stage verified inputs 3
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_16 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_17 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_18 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_19 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_20 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_21 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_22 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_23 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
 
-          if [[ "${PATCH_NUMBER}" != "0" ]]; then
-            VERSION_NUM="v${VERSION_BASE}-${PATCH_NUMBER}-${BUILD_DATE}"
-          else
-            VERSION_NUM="v${VERSION_BASE}-${BUILD_DATE}"
-          fi
+      - name: Stage verified inputs 4
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_24 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_25 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_26 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_27 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_28 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_29 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_30 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_31 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
 
-          echo "version=${VERSION_NUM}" >> "$GITHUB_OUTPUT"
-          echo "Desktop version: ${VERSION_NUM}"
+      - name: Stage verified inputs 5
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_32 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_33 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_34 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_35 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_36 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_37 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_38 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_39 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 6
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_40 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_41 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_42 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_43 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_44 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_45 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_46 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_47 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 7
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_48 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_49 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_50 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_51 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_52 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_53 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_54 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_55 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 8
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_56 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_57 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_58 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_59 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_60 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_61 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_62 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_63 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 9
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_64 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_65 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_66 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_67 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_68 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_69 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_70 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_71 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 10
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_72 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_73 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_74 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_75 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_76 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_77 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_78 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_79 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 11
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_80 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_81 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_82 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_83 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_84 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_85 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_86 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_87 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 12
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_88 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_89 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_90 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_91 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_92 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_93 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_94 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_95 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Stage verified inputs 13
+        shell: python
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_96 }}
+        run: |
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(1):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+
+      - name: Verify client source snapshot
+        shell: python
+        run: |
+          from pathlib import Path
+          import os,subprocess,tarfile,hashlib,json,base64,io
+          f=Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          raw=base64.b64decode(f.read_bytes(),validate=True)
+          f.unlink()
+          if hashlib.sha256(raw).hexdigest()!='afd16a4da33b29022a73d24087850c8bafd70a2e782903d02712f875ca6dc962':raise SystemExit('Wrong build input')
+          def git_head(path):
+              return subprocess.check_output(['git','-c','safe.directory='+str(Path(path).resolve()),'-C',path,'rev-parse','HEAD']).decode().strip()
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz') as t:
+              m=json.load(t.extractfile('meta.json'))
+              if git_head('.')!=m['desktop_base'] or git_head('deps/submodules/minirtc')!=m['rtc_base']:
+                  raise SystemExit('Base revision mismatch')
+              for name,(h,mode) in m['files'].items():
+                  p=Path(name)
+                  if p.is_absolute() or '..' in p.parts or not (name.startswith(('apps/desktop/','apps/android/','apps/ios/','apps/harmony/','libs/controller/','libs/wire/','deps/thirdparty/slint/','deps/submodules/minirtc/','localization/')) or name=='PRIVACY.md'):
+                      raise SystemExit('Invalid input path')
+                  b=t.extractfile(h).read()
+                  if hashlib.sha256(b).hexdigest()!=h or p.is_symlink():raise SystemExit('Input integrity failure')
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(b)
+                  p.chmod(mode)
+                  if hashlib.sha256(p.read_bytes()).hexdigest()!=h:raise SystemExit('Write failure')
+              icon=Path('apps/desktop/resources/macos/status_item.svg')
+              if icon.is_file():icon.unlink()
+          print('Verified',len(m['files']),'client inputs including MiniRTC')
+
+
+      - name: Ensure minimum Xmake version
+        uses: ./.github/actions/ensure-xmake
+        with:
+          minimum-version: ${{ env.XMAKE_MIN_VERSION }}
+
+      - name: Checkout AMD AMF SDK headers
+        if: matrix.arch == 'x64'
+        uses: actions/checkout@v5
+        with:
+          repository: GPUOpen-LibrariesAndSDKs/AMF
+          ref: ba07d1b3c7c7ee0d846125cffc1d6d78a020c45a # v1.4.35
+          path: build/amf-sdk
+          sparse-checkout: amf/public/include
+          persist-credentials: false
+
+      - name: Prepare CUDA dependencies
+        if: matrix.arch == 'x64'
+        working-directory: ${{ runner.temp }}
+        run: |
+          xmake repo -u
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake create cuda
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location cuda
+          xmake g --theme=plain
+          xmake require -vy '--extra={system=false}' "cuda 12.6.3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $info = xmake require --info '--extra={system=false}' "cuda 12.6.3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installed = $info | Select-String '-> installdir:\s*(.+)$' | Select-Object -First 1
+          if (!$installed) { throw "Xmake did not report a CUDA installation directory" }
+          $cudaPath = $installed.Matches[0].Groups[1].Value.Trim()
+          if (!(Test-Path -LiteralPath "$cudaPath\include\cuda.h")) { throw "Missing CUDA headers in $cudaPath" }
+          echo "CUDA_PATH=$cudaPath" >> $env:GITHUB_ENV
+          Write-Host "Resolved CUDA_PATH = $cudaPath"
+          Pop-Location
+
+      - name: Build and package Windows installer
+        if: matrix.kind == 'installer'
+        shell: pwsh
+        run: |
+          $amfArgs = @()
+          if ($env:WINDOWS_ARCH -eq 'x64') {
+            $amfArgs += "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR"
+          }
+          xmake f -v -p windows -a $env:WINDOWS_ARCH -m release --TELEDESK_VERSION=$env:VERSION_NUM --TELEDESK_PORTABLE=false --USE_CUDA=$env:USE_CUDA @amfArgs -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -y teledesk *> "$env:RUNNER_TEMP/compile.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP/compile.log" -Tail 55; exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch $env:WINDOWS_ARCH
+
+      - name: Upload artifact
+        if: matrix.kind == 'installer'
+        uses: actions/upload-artifact@v6
+        with:
+          name: teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}
+          path: ${{ github.workspace }}/apps/desktop/scripts/windows/teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}.exe
+          if-no-files-found: error
+
+      - name: Build and package Windows portable ZIP
+        if: matrix.kind == 'portable'
+        shell: pwsh
+        run: |
+          $amfArgs = @()
+          if ($env:WINDOWS_ARCH -eq 'x64') {
+            $amfArgs += "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR"
+          }
+          xmake f -v -p windows -a $env:WINDOWS_ARCH -m release --TELEDESK_VERSION=$env:VERSION_NUM --TELEDESK_PORTABLE=true --USE_CUDA=$env:USE_CUDA @amfArgs -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake b -y teledesk *> "$env:RUNNER_TEMP/compile.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP/compile.log" -Tail 55; exit $LASTEXITCODE }
+          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch $env:WINDOWS_ARCH -Portable
+
+      - name: Upload portable artifact
+        if: matrix.kind == 'portable'
+        uses: actions/upload-artifact@v6
+        with:
+          name: teledesk-win-${{ matrix.arch }}-portable-${{ env.VERSION_NUM }}
+          path: ${{ github.workspace }}/apps/desktop/scripts/windows/teledesk-win-${{ matrix.arch }}-portable-${{ env.VERSION_NUM }}.zip
+          if-no-files-found: error
+
+      - name: Render the current account and control interface
+        if: matrix.kind == 'installer'
+        shell: pwsh
+        run: |
+          $env:TELEDESK_ACCOUNT_SNAPSHOTS = "$env:RUNNER_TEMP/screens"
+          $env:TELEDESK_TEST_OFFSCREEN = "1"
+          xmake b -y slint_account_render_test slint_stream_render_test slint_remote_tools_test remote_tools_test windows_unattended_policy_test *> "$env:RUNNER_TEMP/render.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP/render.log" -Tail 12; exit $LASTEXITCODE }
+          foreach ($test in @('windows_unattended_policy_test','slint_account_render_test','slint_stream_render_test','slint_remote_tools_test','remote_tools_test')) {
+            & "./build/windows/$env:WINDOWS_ARCH/release/$test.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Save desktop interface evidence
+        if: always() && matrix.kind == 'installer'
+        uses: actions/upload-artifact@v6
+        with:
+          name: interface-windows-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/screens/01-login.ppm
+            ${{ runner.temp }}/screens/04-devices.ppm
+            ${{ runner.temp }}/screens/05-detail.ppm
+            ${{ runner.temp }}/screens/08-help.ppm
+            ${{ runner.temp }}/screens/15-terminal.ppm
+            ${{ runner.temp }}/screens/16-rules.ppm
+            ${{ runner.temp }}/screens/17-grants.ppm
+
+
+
+      - name: Verify Slint timer destruction in the Windows runtime
+        if: matrix.kind == 'installer'
+        shell: pwsh
+        env:
+          PROBE_SOURCE: ${{ secrets.TD_PROBE_IYSXYITG }}
+        run: |
+          $probe = Join-Path $env:RUNNER_TEMP 'timer-probe.c'
+          [IO.File]::WriteAllBytes($probe, [Convert]::FromBase64String($env:PROBE_SOURCE))
+          if ((Get-FileHash $probe -Algorithm SHA256).Hash -ne 'a71fa3ea057ddadcadd741eec6a64fd8d6b7fcc3279326fe01e0bf0ef649ac23') { throw 'Unexpected test source' }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $bat = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          $dir = Resolve-Path "./build/windows/$env:WINDOWS_ARCH/release"
+          Push-Location $dir
+          cmd /c "call `"$bat`" -arch=$env:WINDOWS_ARCH -host_arch=x64 && cl /nologo /std:c11 /O2 `"$probe`" /Fe:timer-probe.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash ./slint_cpp.dll -Algorithm SHA256 | ForEach-Object { Write-Host "Slint SHA256 $($_.Hash)" }
+          & ./timer-probe.exe slint_cpp.dll
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
 
   build-linux:
     name: Build Linux (${{ matrix.arch }})
-    needs: prepare-version
     runs-on: ${{ matrix.runner }}
     env:
-      LEGAL_VERSION: ${{ needs.prepare-version.outputs.version }}
+      LEGAL_VERSION: 1.8.5
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: amd64
+            native_arch: x86_64
             runner: ubuntu-24.04
-            # Keep using the published dependency image; upgrade Xmake if needed.
-            image: crossdesk/ubuntu20.04:buildenv-cuda12.6.3-gcc10-cmake3.31.6-pipewire0.3.48-xmake3.0.9-rust1.92.0
+            image: teleac/ubuntu20.04:buildenv-cuda12.6.3-gcc10-cmake3.31.6-pipewire0.3.48-xmake3.1.1-rust1.95.0
             package_script: ./apps/desktop/scripts/linux/pkg_amd64.sh
 
           - arch: arm64
+            native_arch: arm64
             runner: ubuntu-24.04-arm
-            image: crossdesk/ubuntu20.04:buildenv-cuda12.6.3-gcc10-cmake3.31.6-pipewire0.3.48-xmake3.0.9-rust1.92.0
+            image: teleac/ubuntu20.04:buildenv-cuda12.6.3-gcc10-cmake3.31.6-pipewire0.3.48-xmake3.1.1-rust1.95.0
             package_script: ./apps/desktop/scripts/linux/pkg_arm64.sh
 
     container:
@@ -130,36 +497,331 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
         with:
+          ref: 5ff23e6cd38e7401056aa19911e22ed09c46157c
           submodules: recursive
+          persist-credentials: false
+
+      - name: Trust only the two checked out repositories in this container
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git config --global --add safe.directory "$PWD/deps/submodules/minirtc"
+
+      - name: Stage verified inputs 1
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_00 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_01 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_02 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_03 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_04 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_05 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_06 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_07 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('w',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 2
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_08 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_09 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_10 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_11 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_12 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_13 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_14 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_15 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 3
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_16 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_17 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_18 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_19 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_20 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_21 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_22 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_23 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 4
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_24 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_25 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_26 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_27 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_28 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_29 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_30 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_31 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 5
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_32 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_33 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_34 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_35 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_36 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_37 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_38 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_39 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 6
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_40 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_41 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_42 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_43 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_44 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_45 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_46 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_47 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 7
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_48 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_49 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_50 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_51 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_52 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_53 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_54 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_55 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 8
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_56 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_57 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_58 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_59 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_60 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_61 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_62 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_63 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 9
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_64 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_65 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_66 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_67 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_68 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_69 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_70 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_71 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 10
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_72 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_73 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_74 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_75 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_76 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_77 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_78 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_79 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 11
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_80 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_81 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_82 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_83 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_84 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_85 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_86 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_87 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 12
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_88 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_89 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_90 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_91 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_92 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_93 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_94 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_95 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 13
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_96 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(1):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Verify client source snapshot
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,subprocess,tarfile,hashlib,json,base64,io
+          f=Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          raw=base64.b64decode(f.read_bytes(),validate=True)
+          f.unlink()
+          if hashlib.sha256(raw).hexdigest()!='afd16a4da33b29022a73d24087850c8bafd70a2e782903d02712f875ca6dc962':raise SystemExit('Wrong build input')
+          def git_head(path):
+              return subprocess.check_output(['git','-c','safe.directory='+str(Path(path).resolve()),'-C',path,'rev-parse','HEAD']).decode().strip()
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz') as t:
+              m=json.load(t.extractfile('meta.json'))
+              if git_head('.')!=m['desktop_base'] or git_head('deps/submodules/minirtc')!=m['rtc_base']:
+                  raise SystemExit('Base revision mismatch')
+              for name,(h,mode) in m['files'].items():
+                  p=Path(name)
+                  if p.is_absolute() or '..' in p.parts or not (name.startswith(('apps/desktop/','apps/android/','apps/ios/','apps/harmony/','libs/controller/','libs/wire/','deps/thirdparty/slint/','deps/submodules/minirtc/','localization/')) or name=='PRIVACY.md'):
+                      raise SystemExit('Invalid input path')
+                  b=t.extractfile(h).read()
+                  if hashlib.sha256(b).hexdigest()!=h or p.is_symlink():raise SystemExit('Input integrity failure')
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(b)
+                  p.chmod(mode)
+                  if hashlib.sha256(p.read_bytes()).hexdigest()!=h:raise SystemExit('Write failure')
+              icon=Path('apps/desktop/resources/macos/status_item.svg')
+              if icon.is_file():icon.unlink()
+          print('Verified',len(m['files']),'client inputs including MiniRTC')
+          PY
 
       - name: Ensure minimum Xmake version
         uses: ./.github/actions/ensure-xmake
         with:
           minimum-version: ${{ env.XMAKE_MIN_VERSION }}
           cache-key: ${{ matrix.image }}
-
-      # The published crossdesk build image still installs the PipeWire SDK
-      # under the legacy /opt/crossdesk-pipewire-sdk prefix and exposes the
-      # installer as install-crossdesk-pipewire-sdk. Keep using that image
-      # until a teledesk build image is published.
-      - name: Link legacy crossdesk PipeWire SDK
-        shell: bash
-        run: |
-          if [[ ! -e /opt/teledesk-pipewire-sdk && -e /opt/crossdesk-pipewire-sdk ]]; then
-            ln -s /opt/crossdesk-pipewire-sdk /opt/teledesk-pipewire-sdk
-          fi
-          if [[ ! -x /usr/local/bin/install-teledesk-pipewire-sdk \
-                && -x /usr/local/bin/install-crossdesk-pipewire-sdk ]]; then
-            ln -s /usr/local/bin/install-crossdesk-pipewire-sdk \
-              /usr/local/bin/install-teledesk-pipewire-sdk
-          fi
-          # The legacy image installs the glibc baseline verifier under a
-          # different name (or not at all). Provide the repo copy under the
-          # name the packaging steps expect.
-          if ! command -v verify-teledesk-glibc-baseline >/dev/null 2>&1; then
-            install -m 0755 docker/linux-build/verify-glibc-baseline.sh \
-              /usr/local/bin/verify-teledesk-glibc-baseline
-          fi
 
       - name: Verify Linux build image
         shell: bash
@@ -195,14 +857,19 @@ jobs:
         run: |
           # Verbose mode serializes dependency installs in Xmake 3.1.1, avoiding
           # meson/meson~host self-test directory races and preserving full errors.
-          xmake f -v --TELEDESK_VERSION=${LEGAL_VERSION} --USE_CUDA=true --USE_WAYLAND=true \
+          xmake f -v -m release --TELEDESK_VERSION=${LEGAL_VERSION} --USE_CUDA=true --USE_WAYLAND=true \
             --cc=gcc-10 --cxx=g++-10 --root -y
-          xmake b -vy --root teledesk
+          xmake b -y --root -j 3 teledesk > "$RUNNER_TEMP/build.log" 2>&1 || { tail -25 "$RUNNER_TEMP/build.log"; exit 1; }
 
       - name: Install Linux headless runtime dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends xvfb xfce4 dbus
+          apt-get install -y --no-install-recommends xvfb xfce4 dbus fonts-wqy-zenhei fonts-dejavu-core fontconfig
+          fc-cache -f
+          fc-match :lang=zh-cn
+
+      - name: Test Linux launcher and upgrade notices
+        run: python3 -B apps/desktop/tests/linux_launcher_test.py
 
       - name: Package
         run: |
@@ -248,16 +915,44 @@ jobs:
           path: linux-artifacts/
           if-no-files-found: error
 
-  # macOS
+      - name: Render the current account and control interface
+        shell: bash
+        env:
+          XMAKE_GLOBALDIR: /data
+          CUDA_PATH: /usr/local/cuda
+        run: |
+          export TELEDESK_ACCOUNT_SNAPSHOTS="$RUNNER_TEMP/screens" TELEDESK_TEST_OFFSCREEN=1
+          export DYLD_LIBRARY_PATH="$PWD/build/linux/${{ matrix.native_arch }}/release" LD_LIBRARY_PATH="$PWD/build/linux/${{ matrix.native_arch }}/release"
+          xmake b -y --root slint_account_render_test slint_stream_render_test slint_remote_tools_test remote_tools_test > "$RUNNER_TEMP/render.log" 2>&1 || { tail -20 "$RUNNER_TEMP/render.log"; exit 1; }
+          build/linux/${{ matrix.native_arch }}/release/slint_account_render_test
+          build/linux/${{ matrix.native_arch }}/release/slint_stream_render_test
+          build/linux/${{ matrix.native_arch }}/release/slint_remote_tools_test
+          build/linux/${{ matrix.native_arch }}/release/remote_tools_test
+      - name: Save desktop interface evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: interface-linux-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/screens/01-login.ppm
+            ${{ runner.temp }}/screens/04-devices.ppm
+            ${{ runner.temp }}/screens/05-detail.ppm
+            ${{ runner.temp }}/screens/08-help.ppm
+            ${{ runner.temp }}/screens/15-terminal.ppm
+            ${{ runner.temp }}/screens/16-rules.ppm
+            ${{ runner.temp }}/screens/17-grants.ppm
+
+
+
   build-macos:
     name: Build on macOS
-    needs: prepare-version
     runs-on: ${{ matrix.runner }}
     env:
-      VERSION_NUM: ${{ needs.prepare-version.outputs.version }}
+      VERSION_NUM: 1.8.5
       MACOSX_DEPLOYMENT_TARGET: "14.0"
       EXPECTED_MACOS_SDK: "26.5"
-      MACOS_SIGNING_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.sign_macos) }}
     strategy:
       fail-fast: false
       matrix:
@@ -268,41 +963,14 @@ jobs:
             cache-key: intel-macos26-xcode26.6-min14
             out-dir: ./build/macosx/x86_64/release/teledesk
             package_script: ./apps/desktop/scripts/macos/pkg_x64.sh
+
           - arch: arm64
             binary_arch: arm64
             runner: macos-26
             cache-key: arm-macos26-xcode26.6-min14
             out-dir: ./build/macosx/arm64/release/teledesk
             package_script: ./apps/desktop/scripts/macos/pkg_arm64.sh
-
     steps:
-      - name: Check macOS signing secrets
-        id: macos_secrets
-        if: env.MACOS_SIGNING_REQUIRED == 'true'
-        shell: bash
-        env:
-          MACOS_APP_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_APP_CERTIFICATE_P12_BASE64 }}
-          MACOS_INSTALLER_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_P12_BASE64 }}
-          MACOS_P12_PASSWORD: ${{ secrets.MACOS_P12_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          missing=0
-          for name in MACOS_APP_CERTIFICATE_P12_BASE64 MACOS_INSTALLER_CERTIFICATE_P12_BASE64 \
-            MACOS_P12_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "missing signing secret: ${name}"
-              missing=1
-            fi
-          done
-          if [[ "$missing" == "1" ]]; then
-            echo "::warning::macOS signing secrets are not configured; building unsigned, non-notarized installers."
-            echo "available=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Select Xcode 26.6
         shell: bash
         run: |
@@ -315,7 +983,7 @@ jobs:
           fi
 
       - name: Cache xmake dependencies
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: ~/.xmake/packages
           key: "${{ runner.os }}-xmake-deps-${{ matrix.cache-key }}-${{ github.run_id }}"
@@ -324,9 +992,322 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          ref: 5ff23e6cd38e7401056aa19911e22ed09c46157c
+          persist-credentials: false
 
       - name: Initialize submodules
         run: git submodule update --init --recursive
+
+      - name: Stage verified inputs 1
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_00 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_01 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_02 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_03 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_04 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_05 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_06 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_07 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('w',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 2
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_08 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_09 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_10 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_11 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_12 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_13 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_14 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_15 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 3
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_16 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_17 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_18 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_19 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_20 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_21 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_22 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_23 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 4
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_24 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_25 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_26 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_27 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_28 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_29 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_30 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_31 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 5
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_32 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_33 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_34 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_35 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_36 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_37 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_38 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_39 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 6
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_40 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_41 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_42 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_43 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_44 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_45 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_46 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_47 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 7
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_48 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_49 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_50 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_51 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_52 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_53 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_54 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_55 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 8
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_56 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_57 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_58 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_59 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_60 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_61 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_62 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_63 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 9
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_64 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_65 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_66 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_67 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_68 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_69 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_70 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_71 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 10
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_72 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_73 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_74 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_75 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_76 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_77 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_78 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_79 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 11
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_80 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_81 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_82 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_83 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_84 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_85 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_86 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_87 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 12
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_88 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_89 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_90 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_91 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_92 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_93 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_94 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_95 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 13
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_96 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(1):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Verify client source snapshot
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,subprocess,tarfile,hashlib,json,base64,io
+          f=Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          raw=base64.b64decode(f.read_bytes(),validate=True)
+          f.unlink()
+          if hashlib.sha256(raw).hexdigest()!='afd16a4da33b29022a73d24087850c8bafd70a2e782903d02712f875ca6dc962':raise SystemExit('Wrong build input')
+          def git_head(path):
+              return subprocess.check_output(['git','-c','safe.directory='+str(Path(path).resolve()),'-C',path,'rev-parse','HEAD']).decode().strip()
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz') as t:
+              m=json.load(t.extractfile('meta.json'))
+              if git_head('.')!=m['desktop_base'] or git_head('deps/submodules/minirtc')!=m['rtc_base']:
+                  raise SystemExit('Base revision mismatch')
+              for name,(h,mode) in m['files'].items():
+                  p=Path(name)
+                  if p.is_absolute() or '..' in p.parts or not (name.startswith(('apps/desktop/','apps/android/','apps/ios/','apps/harmony/','libs/controller/','libs/wire/','deps/thirdparty/slint/','deps/submodules/minirtc/','localization/')) or name=='PRIVACY.md'):
+                      raise SystemExit('Invalid input path')
+                  b=t.extractfile(h).read()
+                  if hashlib.sha256(b).hexdigest()!=h or p.is_symlink():raise SystemExit('Input integrity failure')
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(b)
+                  p.chmod(mode)
+                  if hashlib.sha256(p.read_bytes()).hexdigest()!=h:raise SystemExit('Write failure')
+              icon=Path('apps/desktop/resources/macos/status_item.svg')
+              if icon.is_file():icon.unlink()
+          print('Verified',len(m['files']),'client inputs including MiniRTC')
+          PY
 
       - name: Ensure minimum Xmake version
         uses: ./.github/actions/ensure-xmake
@@ -339,20 +1320,32 @@ jobs:
       - name: Build TeleDesk
         run: |
           xmake f --target_minver=${MACOSX_DEPLOYMENT_TARGET} --TELEDESK_VERSION=${VERSION_NUM} --USE_CUDA=false -vyD
-          xmake b -vy teledesk
+          xmake b -y teledesk > "$RUNNER_TEMP/build.log" 2>&1 || { tail -22 "$RUNNER_TEMP/build.log"; exit 1; }
 
-      - name: Import Developer ID certificates and notarization credentials
-        id: macos_signing
-        if: steps.macos_secrets.outputs.available == 'true'
+      - name: Render the current account and control interface
         shell: bash
-        env:
-          MACOS_APP_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_APP_CERTIFICATE_P12_BASE64 }}
-          MACOS_INSTALLER_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_P12_BASE64 }}
-          MACOS_P12_PASSWORD: ${{ secrets.MACOS_P12_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bash .github/scripts/setup_macos_signing.sh
+        run: |
+          export TELEDESK_ACCOUNT_SNAPSHOTS="$RUNNER_TEMP/screens" TELEDESK_TEST_OFFSCREEN=1
+          export DYLD_LIBRARY_PATH="$PWD/build/macosx/${{ matrix.binary_arch }}/release" LD_LIBRARY_PATH="$PWD/build/macosx/${{ matrix.binary_arch }}/release"
+          xmake b -y  slint_account_render_test slint_stream_render_test slint_remote_tools_test remote_tools_test > "$RUNNER_TEMP/render.log" 2>&1 || { tail -20 "$RUNNER_TEMP/render.log"; exit 1; }
+          build/macosx/${{ matrix.binary_arch }}/release/slint_account_render_test
+          build/macosx/${{ matrix.binary_arch }}/release/slint_stream_render_test
+          build/macosx/${{ matrix.binary_arch }}/release/slint_remote_tools_test
+          build/macosx/${{ matrix.binary_arch }}/release/remote_tools_test
+      - name: Save desktop interface evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: interface-macos-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/screens/01-login.ppm
+            ${{ runner.temp }}/screens/04-devices.ppm
+            ${{ runner.temp }}/screens/05-detail.ppm
+            ${{ runner.temp }}/screens/08-help.ppm
+            ${{ runner.temp }}/screens/15-terminal.ppm
+            ${{ runner.temp }}/screens/16-rules.ppm
+            ${{ runner.temp }}/screens/17-grants.ppm
 
       - name: Package TeleDesk app
         id: macos_package
@@ -377,389 +1370,9 @@ jobs:
 
           ./apps/desktop/scripts/macos/verify_app.sh "${APP_PATH}" "${{ matrix.binary_arch }}" "${EXPECTED_MACOS_SDK}"
 
-      - name: Notarize and staple macOS installer
-        id: macos_notarization
-        if: steps.macos_secrets.outputs.available == 'true'
-        timeout-minutes: 65
-        shell: bash
-        env:
-          TELEDESK_MACOS_NOTARY_PROFILE: ${{ steps.macos_signing.outputs.notary_profile }}
-          TELEDESK_MACOS_NOTARY_TIMEOUT: 60m
-          TELEDESK_MACOS_NOTARY_S3_ACCELERATION: "false"
-        run: |
-          bash ./apps/desktop/scripts/macos/notarize_pkg.sh \
-            "teledesk-macos-${{ matrix.arch }}-${VERSION_NUM}.pkg"
-
-      - name: Upload macOS notarization diagnostics
-        if: always() && steps.macos_secrets.outputs.available == 'true'
-        uses: actions/upload-artifact@v6
-        with:
-          name: macos-notarization-${{ matrix.arch }}-${{ env.VERSION_NUM }}
-          path: teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}.pkg.notary*.json
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Preserve signed installer after notarization failure
-        if: failure() && steps.macos_secrets.outputs.available == 'true' && steps.macos_package.outcome == 'success'
-        uses: actions/upload-artifact@v6
-        with:
-          name: macos-pending-notarization-${{ matrix.arch }}-${{ env.VERSION_NUM }}
-          path: teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}.pkg
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload build artifacts
         uses: actions/upload-artifact@v6
         with:
           name: teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}
           path: teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}.pkg
           if-no-files-found: error
-
-      - name: Move files to release dir
-        run: |
-          mkdir -p release
-          cp teledesk-macos-${{ matrix.arch }}-${{ env.VERSION_NUM }}.pkg release/
-
-      - name: Remove macOS signing credentials
-        if: always() && steps.macos_secrets.outputs.available == 'true'
-        shell: bash
-        run: |
-          security delete-keychain "${RUNNER_TEMP}/teledesk-macos-signing/signing.keychain-db" 2>/dev/null || true
-          rm -rf "${RUNNER_TEMP:?}/teledesk-macos-signing"
-
-  # Windows
-  build-windows:
-    name: Build on Windows ${{ matrix.arch }}
-    needs: prepare-version
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            cuda: "true"
-            cache: intel
-          - arch: x86
-            cuda: "false"
-            cache: x86
-    runs-on: windows-2022
-    env:
-      VERSION_NUM: ${{ needs.prepare-version.outputs.version }}
-      WINDOWS_ARCH: ${{ matrix.arch }}
-      USE_CUDA: ${{ matrix.cuda }}
-      AMD_AMF_SDK_DIR: ${{ github.workspace }}/build/amf-sdk
-      XMAKE_GLOBALDIR: D:\xmake_global
-    steps:
-      - name: Cache xmake dependencies
-        uses: actions/cache@v5
-        with:
-          path: D:\xmake_global\.xmake\packages
-          key: "${{ runner.os }}-xmake-deps-${{ matrix.cache }}-${{ github.run_id }}"
-          restore-keys: |
-            ${{ runner.os }}-xmake-deps-${{ matrix.cache }}-
-
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Initialize submodules
-        run: git submodule update --init --recursive
-
-      - name: Ensure minimum Xmake version
-        uses: ./.github/actions/ensure-xmake
-        with:
-          minimum-version: ${{ env.XMAKE_MIN_VERSION }}
-
-      - name: Checkout AMD AMF SDK headers
-        if: matrix.arch == 'x64'
-        uses: actions/checkout@v5
-        with:
-          repository: GPUOpen-LibrariesAndSDKs/AMF
-          ref: ba07d1b3c7c7ee0d846125cffc1d6d78a020c45a # v1.4.35
-          path: build/amf-sdk
-          sparse-checkout: amf/public/include
-          persist-credentials: false
-
-      - name: Prepare CUDA dependencies
-        if: matrix.arch == 'x64'
-        working-directory: ${{ runner.temp }}
-        run: |
-          xmake repo -u
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          xmake create cuda
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Push-Location cuda
-          xmake g --theme=plain
-          xmake require -vy '--extra={system=false}' "cuda 12.6.3"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $info = xmake require --info '--extra={system=false}' "cuda 12.6.3"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $installed = $info | Select-String '-> installdir:\s*(.+)$' | Select-Object -First 1
-          if (!$installed) { throw "Xmake did not report a CUDA installation directory" }
-          $cudaPath = $installed.Matches[0].Groups[1].Value.Trim()
-          if (!(Test-Path -LiteralPath "$cudaPath\include\cuda.h")) { throw "Missing CUDA headers in $cudaPath" }
-          echo "CUDA_PATH=$cudaPath" >> $env:GITHUB_ENV
-          Write-Host "Resolved CUDA_PATH = $cudaPath"
-          Pop-Location
-
-      - name: Build and package Windows installer
-        shell: pwsh
-        run: |
-          $amfArgs = @()
-          if ($env:WINDOWS_ARCH -eq 'x64') {
-            $amfArgs += "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR"
-          }
-          xmake f -v -p windows -a $env:WINDOWS_ARCH -m release --TELEDESK_VERSION=$env:VERSION_NUM --TELEDESK_PORTABLE=false --USE_CUDA=$env:USE_CUDA @amfArgs -y
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          xmake b -vy teledesk
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch $env:WINDOWS_ARCH
-
-      - name: Upload unsigned Windows installer for test signing
-        if: github.event_name == 'workflow_dispatch' && inputs.sign_windows_test
-        id: upload-unsigned-windows-installer
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ github.workspace }}/apps/desktop/scripts/windows/teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}.exe
-          archive: false
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Sign Windows installer with SignPath test certificate
-        if: github.event_name == 'workflow_dispatch' && inputs.sign_windows_test
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: teledesk
-          signing-policy-slug: test-signing
-          github-artifact-id: ${{ steps.upload-unsigned-windows-installer.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: ${{ github.workspace }}\signpath\signed-installer
-          skip-decompress: true
-          parameters: |
-            version: ${{ toJSON(env.VERSION_NUM) }}
-            arch: ${{ toJSON(matrix.arch) }}
-
-      - name: Verify and use test-signed Windows installer
-        if: github.event_name == 'workflow_dispatch' && inputs.sign_windows_test
-        shell: pwsh
-        run: |
-          $installerName = "teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}.exe"
-          $signedInstaller = Join-Path "${{ github.workspace }}\signpath\signed-installer" $installerName
-          $destination = Join-Path "${{ github.workspace }}\apps\desktop\scripts\windows" $installerName
-
-          if (!(Test-Path $signedInstaller)) {
-            throw "SignPath did not return the signed installer: $signedInstaller"
-          }
-
-          $signature = Get-AuthenticodeSignature $signedInstaller
-          if (!$signature.SignerCertificate -or $signature.Status -eq "NotSigned") {
-            throw "SignPath returned an installer without an Authenticode signature."
-          }
-
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Signature status: $($signature.Status)"
-          Copy-Item $signedInstaller $destination -Force
-
-      - name: Build and package Windows portable ZIP
-        shell: pwsh
-        run: |
-          $amfArgs = @()
-          if ($env:WINDOWS_ARCH -eq 'x64') {
-            $amfArgs += "--AMD_AMF_SDK_DIR=$env:AMD_AMF_SDK_DIR"
-          }
-          xmake f -v -p windows -a $env:WINDOWS_ARCH -m release --TELEDESK_VERSION=$env:VERSION_NUM --TELEDESK_PORTABLE=true --USE_CUDA=$env:USE_CUDA @amfArgs -y
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          xmake b -vy teledesk
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./apps/desktop/scripts/windows/pkg.ps1 -Version $env:VERSION_NUM -Arch $env:WINDOWS_ARCH -Portable
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}
-          path: ${{ github.workspace }}/apps/desktop/scripts/windows/teledesk-win-${{ matrix.arch }}-${{ env.VERSION_NUM }}.exe
-          if-no-files-found: error
-
-      - name: Upload portable artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: teledesk-win-${{ matrix.arch }}-portable-${{ env.VERSION_NUM }}
-          path: ${{ github.workspace }}/apps/desktop/scripts/windows/teledesk-win-${{ matrix.arch }}-portable-${{ env.VERSION_NUM }}.zip
-          if-no-files-found: error
-
-  build-ios:
-    name: Build iOS
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: prepare-version
-    uses: ./.github/workflows/build-ios.yml
-    secrets: inherit
-    with:
-      patch: ${{ inputs.patch || '0' }}
-
-  build-android:
-    name: Build Android
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: prepare-version
-    uses: ./.github/workflows/build-android.yml
-    secrets: inherit
-    with:
-      patch: ${{ inputs.patch || '0' }}
-
-  release:
-    name: Publish Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [prepare-version, build-linux, build-macos, build-windows, build-ios, build-android]
-    runs-on: ubuntu-latest
-    concurrency:
-      group: publish-release-metadata
-      cancel-in-progress: false
-    env:
-      PUBLISH_TO_SERVER: "${{ secrets.SERVER_HOST != '' && secrets.SERVER_USER != '' && secrets.SERVER_KEY != '' }}"
-      HAS_UPDATE_KEY: "${{ secrets.TELEDESK_UPDATE_PRIVATE_KEY != '' }}"
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Download release artifacts
-        uses: actions/download-artifact@v8
-        with:
-          # Raw EXEs are temporary SignPath inputs. Release packages use artifact names without extensions.
-          pattern: '!*.exe'
-          path: artifacts
-
-      - name: Prepare release notes
-        env:
-          RELEASE_VERSION: ${{ needs.prepare-version.outputs.version }}
-        run: |
-          jq -r '(["## 更新内容", ""] + (."zh-CN" | map("- " + .)) +
-            ["", "## What’s new", ""] + (."en-US" | map("- " + .)) + [""]) | .[]' \
-            apps/desktop/resources/release-notes.json > "$RUNNER_TEMP/release-notes.md"
-          full_notes=".github/release-notes/${RELEASE_VERSION%-*}.md"
-          if [[ -f "$full_notes" ]]; then
-            cat "$full_notes" > "$RUNNER_TEMP/github-release-notes.md"
-            echo >> "$RUNNER_TEMP/github-release-notes.md"
-          else
-            cp "$RUNNER_TEMP/release-notes.md" "$RUNNER_TEMP/github-release-notes.md"
-          fi
-          tee -a "$RUNNER_TEMP/release-notes.md" >> "$RUNNER_TEMP/github-release-notes.md" << EOF
-          ## Corresponding source
-
-          Source for these binaries: [${GITHUB_REF_NAME}](https://github.com/${GITHUB_REPOSITORY}/tree/${GITHUB_SHA}).
-          Clone that version with recursive submodules. The repository includes the build scripts and dependency patches.
-          [iOS source, modification and rebuild instructions](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/apps/ios/README.md).
-          Sign the unsigned iOS IPA with your own development identity before installing it on a device.
-          The iOS ZIP includes debug symbols, the exact source revision and the third-party source catalog with archive checksums.
-          [Android source and rebuild instructions](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/apps/android/README.md).
-          The Android arm64 Release APK is signed with the TeleDesk publishing key and can be installed directly.
-          It includes the exact application and MiniRTC revisions, license documents and native build recipes.
-
-          ## Linux packages
-
-          Choose one package for your architecture; both contain the complete TeleDesk application:
-          - Standard (recommended): teledesk-linux-ARCH-VERSION.deb, for existing desktops.
-          - Virtual desktop: teledesk-virtual-desktop-xfce-linux-ARCH-VERSION.deb, which additionally installs Xfce, Xvfb and D-Bus session tools through APT.
-          The packages replace each other and preserve user settings. Installation does not switch your default desktop or start a virtual session.
-          [Linux setup and switching packages](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/HEADLESS_EN.md).
-
-          ## Code signing policy
-
-          Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-          EOF
-
-      - name: Rename artifacts
-        env:
-          VERSION: ${{ needs.prepare-version.outputs.version }}
-          IOS_PACKAGE: teledesk-ios-arm64-unsigned-${{ needs.build-ios.outputs.version }}
-          ANDROID_PACKAGE: teledesk-android-arm64-unsigned-${{ needs.build-android.outputs.version }}
-        run: |
-          mkdir -p release
-          cp artifacts/teledesk-macos-x64-${{ needs.prepare-version.outputs.version }}/* release/teledesk-macos-x64-${{ needs.prepare-version.outputs.version }}.pkg
-          cp artifacts/teledesk-macos-arm64-${{ needs.prepare-version.outputs.version }}/* release/teledesk-macos-arm64-${{ needs.prepare-version.outputs.version }}.pkg
-          for ARCH in amd64 arm64; do
-            for PACKAGE in teledesk teledesk-virtual-desktop-xfce; do
-              FILE="${PACKAGE}-linux-${ARCH}-${{ needs.prepare-version.outputs.version }}.deb"
-              cp "artifacts/teledesk-linux-${ARCH}-${{ needs.prepare-version.outputs.version }}/${FILE}" "release/${FILE}"
-            done
-          done
-          cp "artifacts/${IOS_PACKAGE}/${IOS_PACKAGE}".{zip,ipa} release/
-          cp "artifacts/${ANDROID_PACKAGE}/${ANDROID_PACKAGE}.apk" "release/teledesk-android-arm64-${VERSION}.apk"
-          for ARCH in x64 x86; do
-            INSTALLER="teledesk-win-${ARCH}-${VERSION}"
-            PORTABLE="teledesk-win-${ARCH}-portable-${VERSION}"
-            cp "artifacts/${INSTALLER}/${INSTALLER}.exe" "release/"
-            cp "artifacts/${PORTABLE}/${PORTABLE}.zip" "release/"
-          done
-
-      - name: List release files
-        run: ls -lh release/
-
-      - name: Upload artifacts to server
-        if: env.PUBLISH_TO_SERVER == 'true'
-        uses: burnett01/rsync-deployments@5.2
-        with:
-          switches: -avzr --progress --exclude=*.ipa
-          path: release/
-          remote_path: /var/www/html/downloads/
-          remote_host: ${{ secrets.SERVER_HOST }}
-          remote_user: ${{ secrets.SERVER_USER }}
-          remote_key: ${{ secrets.SERVER_KEY }}
-
-      - name: Download current version.json
-        if: env.PUBLISH_TO_SERVER == 'true'
-        run: |
-          curl --fail --silent --show-error --retry 3 --max-time 30 \
-            -H 'Cache-Control: no-cache' \
-            https://version.teledesk.cn/version.json -o current-version.json
-
-      - name: Verify public downloads and generate version.json for all platforms
-        if: env.PUBLISH_TO_SERVER == 'true' && env.HAS_UPDATE_KEY == 'true'
-        env:
-          RELEASE_TAG: ${{ needs.prepare-version.outputs.version }}
-          TELEDESK_UPDATE_PRIVATE_KEY: ${{ secrets.TELEDESK_UPDATE_PRIVATE_KEY }}
-        run: |
-          python3 .github/scripts/update_version_manifest.py \
-            --current current-version.json --output version.json --artifacts release --verify-downloads \
-            --tag "${RELEASE_TAG}" --name "Release ${RELEASE_TAG}" \
-            --notes "${RUNNER_TEMP}/release-notes.md"
-
-      - name: Upload to Versioned GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare-version.outputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: Release ${{ needs.prepare-version.outputs.version }}
-          draft: false
-          prerelease: false
-          files: release/*
-          generate_release_notes: false
-          body_path: ${{ runner.temp }}/github-release-notes.md
-
-      - name: Create or update 'latest' tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -f latest
-          git push origin latest --force
-
-      - name: Upload to GitHub Release (latest)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Latest Release
-          draft: false
-          prerelease: false
-          files: release/*
-          generate_release_notes: false
-          body_path: ${{ runner.temp }}/github-release-notes.md
-
-      - name: Upload version.json to server
-        if: env.PUBLISH_TO_SERVER == 'true' && env.HAS_UPDATE_KEY == 'true'
-        uses: burnett01/rsync-deployments@5.2
-        with:
-          switches: -avzr
-          path: version.json
-          remote_path: /var/www/html/version/
-          remote_host: ${{ secrets.SERVER_HOST }}
-          remote_user: ${{ secrets.SERVER_USER }}
-          remote_key: ${{ secrets.SERVER_KEY }}

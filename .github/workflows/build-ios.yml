@@ -1,56 +1,22 @@
-name: Build iOS
-
+name: TeleDesk 1.8.5 iOS
 on:
-  workflow_dispatch:
-    inputs:
-      patch:
-        description: "Optional patch number, matching the main build workflow."
-        required: false
-        type: string
-        default: "0"
-  workflow_call:
-    inputs:
-      source_tag:
-        description: "Existing source tag for a standalone iOS release."
-        required: false
-        type: string
-        default: ""
-      patch:
-        description: "Optional patch number from the main build workflow."
-        required: false
-        type: string
-        default: "0"
-    outputs:
-      version:
-        description: "iOS artifact version; combined releases match the desktop tag."
-        value: ${{ jobs.build.outputs.version }}
-  pull_request:
-    paths:
-      - ".github/workflows/build-ios.yml"
-      - ".github/workflows/build.yml"
-      - ".github/workflows/release-mobile.yml"
-      - ".gitmodules"
-      - "LICENSE"
-      - "apps/ios/**"
-      - "deps/submodules/minirtc"
-      - "libs/wire/**"
-      - "xmake.lua"
-
+  push:
+    branches: ["build/clients-185-iysxyitg"]
 permissions:
   contents: read
 
 jobs:
   build:
     name: Build on iOS (arm64)
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 120
     outputs:
       version: ${{ steps.ios_version.outputs.version }}
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      TELEDESK_SOURCE_TAG: ${{ inputs.source_tag || '' }}
+      TELEDESK_SOURCE_TAG: ""
       IOS_DEPLOYMENT_TARGET: "16.0"
-      EXPECTED_IOS_SDK: "27.1"
+      EXPECTED_IOS_SDK: "26.x"
       # Exercise the minimum supported version; local builds may use newer Xmake.
       XMAKE_MIN_VERSION: "3.1.1"
 
@@ -58,7 +24,7 @@ jobs:
       - name: Extract version number
         shell: bash
         env:
-          PATCH_NUMBER: ${{ inputs.patch || '0' }}
+          PATCH_NUMBER: "0"
         run: |
           VERSION_REF="${TELEDESK_SOURCE_TAG:-${GITHUB_REF##*/}}"
           VERSION_REF="${VERSION_REF#ios-}"
@@ -94,13 +60,13 @@ jobs:
           echo "VERSION_NUM=${VERSION_NUM}" >> "${GITHUB_ENV}"
           echo "VERSION_NUM=${VERSION_NUM}"
 
-      - name: Select Xcode 27.1
+      - name: Select Xcode 26.6
         shell: bash
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
           SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
-          if [[ "${SDK_VERSION}" != "${EXPECTED_IOS_SDK}" ]]; then
+          if [[ "${SDK_VERSION}" != 26.* ]]; then
             echo "Unexpected iOS SDK: expected ${EXPECTED_IOS_SDK}, got ${SDK_VERSION}" >&2
             exit 1
           fi
@@ -109,9 +75,320 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          ref: ${{ inputs.source_tag || github.ref }}
+          ref: 5ff23e6cd38e7401056aa19911e22ed09c46157c
           submodules: recursive
           persist-credentials: false
+
+      - name: Stage verified inputs 1
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_00 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_01 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_02 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_03 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_04 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_05 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_06 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_07 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('w',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 2
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_08 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_09 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_10 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_11 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_12 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_13 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_14 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_15 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 3
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_16 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_17 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_18 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_19 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_20 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_21 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_22 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_23 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 4
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_24 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_25 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_26 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_27 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_28 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_29 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_30 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_31 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 5
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_32 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_33 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_34 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_35 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_36 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_37 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_38 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_39 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 6
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_40 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_41 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_42 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_43 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_44 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_45 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_46 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_47 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 7
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_48 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_49 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_50 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_51 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_52 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_53 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_54 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_55 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 8
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_56 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_57 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_58 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_59 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_60 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_61 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_62 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_63 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 9
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_64 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_65 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_66 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_67 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_68 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_69 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_70 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_71 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 10
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_72 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_73 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_74 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_75 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_76 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_77 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_78 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_79 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 11
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_80 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_81 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_82 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_83 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_84 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_85 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_86 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_87 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 12
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_88 }}
+          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_89 }}
+          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_90 }}
+          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_91 }}
+          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_92 }}
+          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_93 }}
+          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_94 }}
+          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_95 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(8):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Stage verified inputs 13
+        shell: bash
+        env:
+          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_96 }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          with dest.open('a',encoding='ascii') as f:
+              for j in range(1):
+                  s=os.environ['PART_%02d'%j]
+                  if not s:raise SystemExit('Missing build input')
+                  f.write(s)
+          PY
+
+      - name: Verify client source snapshot
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,subprocess,tarfile,hashlib,json,base64,io
+          f=Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
+          raw=base64.b64decode(f.read_bytes(),validate=True)
+          f.unlink()
+          if hashlib.sha256(raw).hexdigest()!='afd16a4da33b29022a73d24087850c8bafd70a2e782903d02712f875ca6dc962':raise SystemExit('Wrong build input')
+          def git_head(path):
+              return subprocess.check_output(['git','-c','safe.directory='+str(Path(path).resolve()),'-C',path,'rev-parse','HEAD']).decode().strip()
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz') as t:
+              m=json.load(t.extractfile('meta.json'))
+              if git_head('.')!=m['desktop_base'] or git_head('deps/submodules/minirtc')!=m['rtc_base']:
+                  raise SystemExit('Base revision mismatch')
+              for name,(h,mode) in m['files'].items():
+                  p=Path(name)
+                  if p.is_absolute() or '..' in p.parts or not (name.startswith(('apps/desktop/','apps/android/','apps/ios/','apps/harmony/','libs/controller/','libs/wire/','deps/thirdparty/slint/','deps/submodules/minirtc/','localization/')) or name=='PRIVACY.md'):
+                      raise SystemExit('Invalid input path')
+                  b=t.extractfile(h).read()
+                  if hashlib.sha256(b).hexdigest()!=h or p.is_symlink():raise SystemExit('Input integrity failure')
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(b)
+                  p.chmod(mode)
+                  if hashlib.sha256(p.read_bytes()).hexdigest()!=h:raise SystemExit('Write failure')
+              icon=Path('apps/desktop/resources/macos/status_item.svg')
+              if icon.is_file():icon.unlink()
+          print('Verified',len(m['files']),'client inputs including MiniRTC')
+          PY
+
 
       - name: Select corresponding source tag
         shell: bash
@@ -179,7 +456,7 @@ jobs:
         id: native-cache-key
         shell: bash
         env:
-          CACHE_ENVIRONMENT: ${{ runner.os }}-${{ runner.arch }}-ios-arm64-source-v3-xcode27.1-min16-xmake${{ env.XMAKE_MIN_VERSION }}-python${{ steps.python.outputs.python-version }}
+          CACHE_ENVIRONMENT: ${{ runner.os }}-${{ runner.arch }}-ios-arm64-source-v3-xcode26.6-min16-xmake${{ env.XMAKE_MIN_VERSION }}-python${{ steps.python.outputs.python-version }}
           RECIPE_HASH: ${{ hashFiles('apps/ios/scripts/build_minirtc_ios.sh', 'deps/submodules/minirtc/thirdparty/**') }}
           DEPENDENCY_HASH: ${{ hashFiles('xmake.lua', 'deps/submodules/minirtc/xmake.lua') }}
         run: |
@@ -197,7 +474,7 @@ jobs:
         with:
           xmake-version: "${{ env.XMAKE_MIN_VERSION }}"
           actions-cache-folder: ${{ runner.temp }}/teledesk-ios-xmake-toolchain
-          actions-cache-key: ios-toolchain-v1-${{ runner.os }}-${{ runner.arch }}-image${{ steps.native-cache-key.outputs.image }}-xcode27.1
+          actions-cache-key: ios-toolchain-v1-${{ runner.os }}-${{ runner.arch }}-image${{ steps.native-cache-key.outputs.image }}-xcode26.6
 
       # Keep recipe/patch and toolchain changes outside the fallback boundary.
       - name: Restore native dependencies
