@@ -1,7 +1,7 @@
-name: TeleDesk 1.8.5 iOS
+name: TeleDesk 1.8.5 iOS SDK compatibility
 on:
   push:
-    branches: ["build/clients-185-iysxyitg"]
+    branches: ["build/ios-185-fix1"]
 permissions:
   contents: read
 
@@ -82,14 +82,14 @@ jobs:
       - name: Stage verified inputs 1
         shell: bash
         env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_00 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_01 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_02 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_03 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_04 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_05 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_06 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_07 }}
+          PART_00: ${{ secrets.TD_IOS185_FIX1_00 }}
+          PART_01: ${{ secrets.TD_IOS185_FIX1_01 }}
+          PART_02: ${{ secrets.TD_IOS185_FIX1_02 }}
+          PART_03: ${{ secrets.TD_IOS185_FIX1_03 }}
+          PART_04: ${{ secrets.TD_IOS185_FIX1_04 }}
+          PART_05: ${{ secrets.TD_IOS185_FIX1_05 }}
+          PART_06: ${{ secrets.TD_IOS185_FIX1_06 }}
+          PART_07: ${{ secrets.TD_IOS185_FIX1_07 }}
         run: |
           python3 - <<'PY'
           import os,pathlib
@@ -104,14 +104,14 @@ jobs:
       - name: Stage verified inputs 2
         shell: bash
         env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_08 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_09 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_10 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_11 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_12 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_13 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_14 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_15 }}
+          PART_00: ${{ secrets.TD_IOS185_FIX1_08 }}
+          PART_01: ${{ secrets.TD_IOS185_FIX1_09 }}
+          PART_02: ${{ secrets.TD_IOS185_FIX1_10 }}
+          PART_03: ${{ secrets.TD_IOS185_FIX1_11 }}
+          PART_04: ${{ secrets.TD_IOS185_FIX1_12 }}
+          PART_05: ${{ secrets.TD_IOS185_FIX1_13 }}
+          PART_06: ${{ secrets.TD_IOS185_FIX1_14 }}
+          PART_07: ${{ secrets.TD_IOS185_FIX1_15 }}
         run: |
           python3 - <<'PY'
           import os,pathlib
@@ -126,233 +126,19 @@ jobs:
       - name: Stage verified inputs 3
         shell: bash
         env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_16 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_17 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_18 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_19 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_20 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_21 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_22 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_23 }}
+          PART_00: ${{ secrets.TD_IOS185_FIX1_16 }}
+          PART_01: ${{ secrets.TD_IOS185_FIX1_17 }}
+          PART_02: ${{ secrets.TD_IOS185_FIX1_18 }}
+          PART_03: ${{ secrets.TD_IOS185_FIX1_19 }}
+          PART_04: ${{ secrets.TD_IOS185_FIX1_20 }}
+          PART_05: ${{ secrets.TD_IOS185_FIX1_21 }}
+          PART_06: ${{ secrets.TD_IOS185_FIX1_22 }}
         run: |
           python3 - <<'PY'
           import os,pathlib
           dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
           with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 4
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_24 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_25 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_26 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_27 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_28 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_29 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_30 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_31 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 5
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_32 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_33 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_34 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_35 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_36 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_37 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_38 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_39 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 6
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_40 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_41 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_42 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_43 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_44 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_45 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_46 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_47 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 7
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_48 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_49 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_50 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_51 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_52 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_53 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_54 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_55 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 8
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_56 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_57 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_58 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_59 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_60 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_61 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_62 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_63 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 9
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_64 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_65 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_66 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_67 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_68 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_69 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_70 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_71 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 10
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_72 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_73 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_74 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_75 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_76 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_77 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_78 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_79 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 11
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_80 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_81 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_82 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_83 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_84 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_85 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_86 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_87 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 12
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_88 }}
-          PART_01: ${{ secrets.TD_BUILD_IYSXYITG_89 }}
-          PART_02: ${{ secrets.TD_BUILD_IYSXYITG_90 }}
-          PART_03: ${{ secrets.TD_BUILD_IYSXYITG_91 }}
-          PART_04: ${{ secrets.TD_BUILD_IYSXYITG_92 }}
-          PART_05: ${{ secrets.TD_BUILD_IYSXYITG_93 }}
-          PART_06: ${{ secrets.TD_BUILD_IYSXYITG_94 }}
-          PART_07: ${{ secrets.TD_BUILD_IYSXYITG_95 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(8):
-                  s=os.environ['PART_%02d'%j]
-                  if not s:raise SystemExit('Missing build input')
-                  f.write(s)
-          PY
-
-      - name: Stage verified inputs 13
-        shell: bash
-        env:
-          PART_00: ${{ secrets.TD_BUILD_IYSXYITG_96 }}
-        run: |
-          python3 - <<'PY'
-          import os,pathlib
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
-          with dest.open('a',encoding='ascii') as f:
-              for j in range(1):
+              for j in range(7):
                   s=os.environ['PART_%02d'%j]
                   if not s:raise SystemExit('Missing build input')
                   f.write(s)
@@ -367,7 +153,7 @@ jobs:
           f=Path(os.environ['RUNNER_TEMP'])/'client-input.b64'
           raw=base64.b64decode(f.read_bytes(),validate=True)
           f.unlink()
-          if hashlib.sha256(raw).hexdigest()!='afd16a4da33b29022a73d24087850c8bafd70a2e782903d02712f875ca6dc962':raise SystemExit('Wrong build input')
+          if hashlib.sha256(raw).hexdigest()!='4acb30288451471d1dc653a22707a225801c585d132650b2bcbf664f1d3404bd':raise SystemExit('Wrong build input')
           def git_head(path):
               return subprocess.check_output(['git','-c','safe.directory='+str(Path(path).resolve()),'-C',path,'rev-parse','HEAD']).decode().strip()
           with tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz') as t:

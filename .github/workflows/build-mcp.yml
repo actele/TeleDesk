@@ -2,7 +2,7 @@ name: MCP package
 
 on:
   push:
-    branches: ["**", "!build/clients-185-iysxyitg"]
+    branches: ["**", "!build/clients-185-iysxyitg", "!build/ios-185-fix1"]
     tags-ignore: ["mcp-v*", "cli-v*"]
   pull_request:
   workflow_dispatch:
