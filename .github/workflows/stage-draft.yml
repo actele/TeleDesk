@@ -1,4 +1,4 @@
-name: Verify and stage TeleDesk 1.8.5
+name: Publish verified TeleDesk 1.8.5
 on:
   push:
     branches: ["build/publish-185-iysxyitg"]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Verify public downloads and complete the existing draft
+      - name: Check all pinned digests and publish the verified draft
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -33,37 +33,19 @@ jobs:
           HASHES
           python3 - <<'PY'
           from pathlib import Path
-          from concurrent.futures import ThreadPoolExecutor
-          import json, hashlib, os, re, subprocess, time
-          repo = 'actele/TeleDesk'
-          endpoint = 'repos/' + repo + '/releases/499450045'
-          def draft():
-              data = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
-              assert data['draft'] and data['tag_name']=='v1.8.5'
-              assert data['target_commitish']=='1d73ed446cd2eb8fcb52aaaae789e0aaf822784e'
-              return {a['name']: a['digest'] for a in data['assets'] if a['state']=='uploaded'}
+          import json, hashlib, subprocess
+          endpoint = 'repos/actele/TeleDesk/releases/499450045'
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh','api',*args]))
+          m = api(endpoint)
+          assert m['draft'] and m['tag_name']=='v1.8.5' and m['target_commitish']=='1d73ed446cd2eb8fcb52aaaae789e0aaf822784e'
+          assert m['name']=='TeleDesk 1.8.5' and hashlib.sha256(m['body'].strip().encode()).hexdigest()=='2ff2ac183f1e2185a6698caa17cf7f884a0cd042570ac79fd7883cc1a01c6f81'
           sums = Path('SHA256SUMS')
-          expected = {row[66:]: 'sha256:' + row[:64] for row in sums.read_text().splitlines()}
-          assert len(expected)==13 and all(re.fullmatch(r'teledesk-[0-9a-z.-]+',f) for f in expected)
-          expected[sums.name] = 'sha256:' + hashlib.sha256(sums.read_bytes()).hexdigest()
-          existing = draft()
-          assert all(expected.get(k)==v for k,v in existing.items())
-          def transfer(f):
-              if f in existing:
-                  print('Verified existing',f,flush=True)
-                  return
-              if f != 'SHA256SUMS':
-                  subprocess.run(['curl','-fsS','--max-time','300','--connect-timeout','18','--retry','3','--retry-all-errors','--proto','=https','-o',f,'https://desk.tele.ac.cn/downloads/'+f],check=True,env={'PATH':os.environ['PATH']})
-              assert 'sha256:'+hashlib.sha256(Path(f).read_bytes()).hexdigest()==expected[f]
-              for n in range(3):
-                  if draft().get(f)==expected[f]:
-                      break
-                  subprocess.run(['gh','release','upload','v1.8.5',f,'-R',repo], timeout=180)
-                  time.sleep(2)
-              assert draft().get(f)==expected[f],f
-              print('Verified',f,flush=True)
-          with ThreadPoolExecutor(max_workers=4) as pool:
-              list(pool.map(transfer,expected))
-          assert draft()==expected
-          print('Verified 13 packages plus SHA256SUMS. Draft only.')
+          expected = {row[66:]: 'sha256:'+row[:64] for row in sums.read_text().splitlines()}
+          expected[sums.name] = 'sha256:'+hashlib.sha256(sums.read_bytes()).hexdigest()
+          assert len(m['assets'])==len(expected)==14
+          assert {a['name']:a['digest'] for a in m['assets'] if a['state']=='uploaded'}==expected
+          published = api('-X','PATCH',endpoint,'-F','draft=false','-F','prerelease=false','-f','make_latest=true')
+          assert not published['draft'] and not published['prerelease'] and published['tag_name']=='v1.8.5'
+          print(published['html_url'])
           PY
